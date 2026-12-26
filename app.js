@@ -431,5 +431,13 @@ if (synth) { voices(); synth.addEventListener?.('voiceschanged', () => { const h
 drawStatus();
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 connect();
+
+// On its own website the app can be installed and opened offline. Inside claude.ai neither is possible.
+let installer = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+$('install').addEventListener('click', () => { $('install').hidden = true; installer?.prompt(); });
+if (!window.claude) try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {}
+
 window.kotoba = { ITEMS, STATIONS, romaji, canon, options, get sess() { return sess; }, get cur() { return cur; } };
 }

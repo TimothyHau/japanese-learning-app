@@ -10,7 +10,9 @@ A Japanese course for beginners that runs in the browser, laid out like a railwa
 
 ## Run it
 
-Open `index.html` in a browser. There is nothing to install or build.
+Use it at https://timothyhau.github.io/japanese-learning-app/ or open `index.html` in a browser. There is nothing to build.
+
+From the website you can also install it as an app: choose **Install as an app** under Options, or **Add to Home Screen** in Safari on iPhone. Once installed it opens offline.
 
 Audio uses the device's own Japanese voice. Microsoft Edge has one built in. Without one, audio and listening questions turn off.
 
@@ -23,5 +25,6 @@ Progress is saved in the browser you use.
 | `index.html` | Page layout and styles |
 | `data.js` | All course content: edit this to add words, kanji or sentences |
 | `app.js` | Lessons, quizzes, review scheduling, audio and saving |
+| `sw.js`, `manifest.webmanifest`, icons | Installing and offline use |
 
 Saved progress is tied to the Japanese text of each item, so adding entries is safe, but changing the Japanese of an existing one resets progress on it.

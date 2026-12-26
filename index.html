@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kotoba Line</title>
 <meta name="claude:search" content="A Japanese course for beginners, laid out like a railway map. Five lines cover hiragana, katakana, words, kanji and sentences, and each station is a short lesson with quizzes, audio and typing. Finished items come back in spaced-repetition reviews. Also has a kana chart and a searchable word list. Looks like a Japanese station platform with a name sign and a train. Similar to Duolingo, Anki or WaniKani.">
+<meta name="theme-color" content="#c8281e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -188,7 +192,7 @@ form{display:flex;gap:10px;width:min(440px,100%)}form input{flex:1;font-size:20p
 <label>Speaking speed<select id="o-rate"><option value="0.6">Slow</option><option value="0.85">Clear</option><option value="1">Natural</option></select></label>
 <label>Reviews per session<select id="o-size"><option>10</option><option>20</option><option>40</option></select></label>
 </div>
-<div class="foot"><p class="soft" id="status" style="flex:1 1 320px"></p><span id="reset"></span></div>
+<div class="foot"><p class="soft" id="status" style="flex:1 1 320px"></p><button class="btn main" id="install" hidden>Install as an app</button><span id="reset"></span></div>
 </div></section>
 </main>
 
