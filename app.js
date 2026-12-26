@@ -49,6 +49,9 @@ function ruby(jp, kana) {
 
 /* ---------- Build items and stations ---------- */
 const ITEMS = {}, STATIONS = [];
+// What to say, and the name of its recording: "kanji|kana", or just the kana.
+const sayKey = (jp, kana) => jp === kana ? jp : jp + '|' + kana;
+const SAME = { ヲ: 'オ', ヂ: 'ジ', ヅ: 'ズ' };
 const add = it => (ITEMS[it.id] = it, it.id);
 const station = (line, jp, en, note, items) => {
   const n = STATIONS.filter(s => s.line === line).length + 1;
@@ -66,7 +69,7 @@ for (const line of ['h', 'k']) {
         const base = c.normalize('NFD')[0];
         tip = `${base} with ${c.normalize('NFD')[1] === '\u309A' ? 'a small circle' : 'two dots'}: “${ROMAJI[hira(base)]}” becomes “${ro}”.`;
       }
-      return add({ id: 'c:' + c, type: 'kana', line, jp: c, kana: c, en: ro, say: kata(k), tip, twin: line === 'k' ? k : '', ex: line === 'k' && c.length === 1 && w ? w : null });
+      return add({ id: 'c:' + c, type: 'kana', line, jp: c, kana: c, en: ro, say: SAME[kata(k)] || kata(k), tip, twin: line === 'k' ? k : '', ex: line === 'k' && c.length === 1 && w ? w : null });
     });
     station(line, line === 'h' ? name : kata(name), en, note, ids);
   }
@@ -76,9 +79,9 @@ for (const line of ['h', 'k']) {
   }
 }
 for (const [name, en, data] of WORD_STATIONS)
-  station('w', name, en, '', data.split(';').map(x => { const [jp, kana, m] = x.split('|'); return add({ id: 'w:' + jp, type: 'word', line: 'w', jp, kana, en: m, say: SAY_KANA.includes(jp) ? kana : jp, tip: '' }); }));
+  station('w', name, en, '', data.split(';').map(x => { const [jp, kana, m] = x.split('|'); return add({ id: 'w:' + jp, type: 'word', line: 'w', jp, kana, en: m, say: sayKey(jp, kana), tip: '' }); }));
 for (const [name, en, data] of KANJI_STATIONS)
-  station('j', name, en, '', data.split(';').map(x => { const [jp, kana, m, ej, ek, ee] = x.split('|'); return add({ id: 'j:' + jp, type: 'kanji', line: 'j', jp, kana, en: m, say: kana, tip: '', exw: [ej, ek, ee] }); }));
+  station('j', name, en, '', data.split(';').map(x => { const [jp, kana, m, ej, ek, ee] = x.split('|'); return add({ id: 'j:' + jp, type: 'kanji', line: 'j', jp, kana, en: m, say: sayKey(jp, kana), tip: '', exw: [ej, ek, ee] }); }));
 for (const [name, en, note, data] of SENTENCE_STATIONS)
   station('s', name, en, note, data.trim().split('\n').map(x => {
     const [l, m] = x.split(' = '), toks = l.replace('*', '').split(' ').map(t => { const [a, b] = t.split('|'); return [a, b || a]; });
@@ -94,7 +97,7 @@ const bare = it => J(esc(it.jp));
 /* ---------- Progress ---------- */
 // cards[id] = [level 0-7, due time, times wrong, last changed]
 const KEY = 'kotoba-line-v1', GAPS = [0, 8, 24, 72, 168, 336, 720, 2160];
-const OPT = { furi: true, ro: true, auto: true, hear: true, rate: '0.85', size: '20', line: 'h', kana: 'h' };
+const OPT = { furi: true, ro: true, auto: true, hear: true, move: true, rate: '0.85', size: '20', line: 'h', kana: 'h' };
 const blank = () => ({ v: 1, cards: {}, days: {}, opt: { ...OPT }, optT: 0, resetAt: 0 });
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const num = x => Number.isFinite(+x) ? +x : 0;
@@ -160,18 +163,32 @@ function streak() {
 }
 
 /* ---------- Audio ---------- */
-let voice = null;
-const synth = window.speechSynthesis;
-function voices() {
-  const v = (synth?.getVoices() || []).filter(v => /^ja\b/i.test(v.lang.replace('_', '-')));
-  voice = v.find(x => /natural|google|nanami|keita/i.test(x.name)) || v[0] || null; drawStatus();
+// Every word has a recording in voice/, named after a hash of its text (FNV-1a). The device's own
+// Japanese voice stands in when a recording is missing, for example for words added later.
+const clip = key => { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0; return `voice/${h.toString(36)}.mp3`; };
+const PACE = { '0.6': .75, '0.85': 1, '1': 1.2 };
+const player = new Audio(), synth = window.speechSynthesis;
+let voice = null, saying = '';
+function voices() { voice = (synth?.getVoices() || []).filter(v => /^ja\b/i.test(v.lang.replace('_', '-'))).sort((a, b) => /natural|google/i.test(b.name) - /natural|google/i.test(a.name))[0] || null; }
+function quiet() { player.pause(); synth?.cancel(); }
+function speak(key) {
+  quiet(); saying = key; player.src = clip(key);
+  player.defaultPlaybackRate = player.playbackRate = PACE[S.opt.rate] || 1;
+  player.play().catch(e => { if (e.name === 'NotSupportedError' && saying === key) deviceSpeak(key); });
 }
-function speak(text) {
+function deviceSpeak(key) {
   if (!voice) return;
-  try { synth.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = 'ja-JP'; u.rate = +S.opt.rate || .85; synth.speak(u); } catch {}
+  const [jp, kana] = key.split('|');
+  try { const u = new SpeechSynthesisUtterance(kana && (jp.length === 1 || SAY_KANA.includes(jp)) ? kana : jp); u.voice = voice; u.lang = 'ja-JP'; u.rate = +S.opt.rate || .85; synth.speak(u); } catch {}
 }
+// Speaker buttons ripple while their word is playing.
+const ripple = on => document.querySelectorAll('[data-say]').forEach(b => b.classList.toggle('on', on && b.dataset.say === saying));
+player.addEventListener('playing', () => ripple(true));
+for (const e of ['pause', 'ended', 'emptied', 'error']) player.addEventListener(e, () => ripple(false));
+// Fetch a lesson's recordings up front so they start without a delay.
+const warm = keys => { if (location.protocol.startsWith('http')) for (const k of new Set(keys)) fetch(clip(k)).catch(() => {}); };
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-const say = it => voice ? `<button class="icon" data-say="${esc(it.say)}" aria-label="Play audio">${SPK}</button>` : '';
+const say = it => `<button class="icon" data-say="${esc(it.say)}" aria-label="Play audio">${SPK}</button>`;
 
 /* ---------- Speaking: working out what was heard ---------- */
 // Browsers only report the words they understood, so “how well did I say it” is worked out by
@@ -262,7 +279,7 @@ function soundTip(want, hit) {
 // What to say for an item: kanji and katakana use their example word, because a lone syllable is too short to recognise.
 function spoken(it) {
   const w = it.exw || (it.ex && [it.ex[0], it.ex[0], it.ex[1]]);
-  if (w) return { id: it.id, type: 'word', line: it.line, jp: w[0], kana: w[1], en: w[2], say: w[1] };
+  if (w) return { id: it.id, type: 'word', line: it.line, jp: w[0], kana: w[1], en: w[2], say: sayKey(w[0], w[1]) };
   if (it.type === 'sent') return { ...it, kana: it.toks.map(t => t[1]).join('') };
   return it.type === 'word' && beats(it.kana).length > 1 ? it : null;
 }
@@ -273,6 +290,9 @@ const signHTML = (s, sub) => {
   return `<div class="top"><span class="code" aria-label="Station ${LINE[s.line].letter}${s.n}"><span>${LINE[s.line].letter}</span><span>${s.n}</span></span><h1>${J(esc(s.jp))}</h1><p>${sub}</p></div>
 <div class="band"><span>${p ? '← ' + nm(p) : ''}</span><i></i><span>${q ? nm(q) + ' →' : ''}</span></div>`;
 };
+// Replay a CSS animation on an element.
+function anim(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+function arrive() { anim($('wall'), 'arrive'); anim($('stops'), 'enter'); }
 function setLine(l) { document.documentElement.style.setProperty('--line', LINE[l].color); }
 function drawLearn() {
   const l = S.opt.line, s = nextSt(l) || lineSt(l)[0], fresh = nextSt(l), d = due().length, got = learned(s);
@@ -283,13 +303,13 @@ function drawLearn() {
   $('stats').innerHTML = `<div><strong>${n}</strong>day streak</div><div><strong>${tot}</strong>of ${Object.keys(ITEMS).length} learned</div><div><span class="week" role="img" aria-label="Studied on ${wk.filter(Boolean).length} of the last 7 days">${wk.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>last 7 days</div>`;
   $('lines').innerHTML = LINES.map(x => { const all = lineSt(x.id); return `<button style="--c:${x.color}" data-act="line" data-l="${x.id}" aria-pressed="${x.id === l}"><span class="code">${x.letter}</span><span><strong>${x.name}</strong><small>${all.filter(s => learned(s) === s.items.length).length} of ${all.length} stations</small></span></button>`; }).join('');
   $('maphead').innerHTML = `<h2>${LINE[l].name} line</h2><p class="soft">${LINE[l].about} Every station is open, so start wherever suits you.</p>`;
-  $('stops').innerHTML = lineSt(l).map(s => { const g = learned(s), t = s.items.length; return `<li><button data-act="open" data-st="${s.id}"><span class="code ${g === t ? 'full' : ''}"><span>${LINE[l].letter}</span><span>${s.n}</span></span><span><strong>${J(esc(s.jp))}</strong><small>${esc(s.en)}</small></span><em>${g === t ? 'Done' : g ? `${g}/${t}` : ''}</em></button></li>`; }).join('');
-  $('o-furi').checked = S.opt.furi; $('o-ro').checked = S.opt.ro; $('o-auto').checked = S.opt.auto; $('o-hear').checked = S.opt.hear; $('o-rate').value = S.opt.rate; $('o-size').value = S.opt.size;
+  $('stops').innerHTML = lineSt(l).map(s => { const g = learned(s), t = s.items.length; return `<li style="--i:${s.n}"><button data-act="open" data-st="${s.id}"><span class="code ${g === t ? 'full' : ''}"><span>${LINE[l].letter}</span><span>${s.n}</span></span><span><strong>${J(esc(s.jp))}</strong><small>${esc(s.en)}</small></span><em>${g === t ? 'Done' : g ? `${g}/${t}` : ''}</em></button></li>`; }).join('');
+  $('o-furi').checked = S.opt.furi; $('o-ro').checked = S.opt.ro; $('o-auto').checked = S.opt.auto; $('o-hear').checked = S.opt.hear; $('o-move').checked = S.opt.move; $('o-rate').value = S.opt.rate; $('o-size').value = S.opt.size;
   $('reset').innerHTML = '<button class="btn" data-act="reset">Reset all progress</button>';
 }
 function drawStatus() {
   if (!$('status')) return;
-  $('status').textContent = (voice ? `Voice: ${voice.name.replace(/ - .*/, '')}. ` : 'No Japanese voice found, so audio and listening questions are off. Microsoft Edge has one built in; on Windows you can also add Japanese under Settings, Time & language, Speech. ') +
+  $('status').textContent = 'The voice is AI-generated Japanese. ' +
     (canListen ? '' : window.claude ? 'Speaking practice only works on the app’s own website. ' : 'Speaking practice needs Chrome, Edge or Safari. ') +
     (cloud === 'on' ? 'Progress is saved to your Claude account.' : cloud === 'fail' ? 'Progress is saved in this browser. Saving to your account is not working right now.' : localOK ? 'Progress is saved in this browser.' : 'This browser is blocking storage, so progress will be lost when you close the page.');
 }
@@ -334,7 +354,7 @@ const HARD = { kana: ['type', 'pick', 'hear'], word: ['pick', 'type', 'hear'], k
 const EASY = { kana: 'mean', word: 'mean', kanji: 'mean', sent: 'mean' };
 function hardEx(it, level = 2) {
   let e = level < 2 ? pick([EASY[it.type], HARD[it.type][0], HARD[it.type][1]]) : pick(HARD[it.type]);
-  if (e === 'hear' && !(voice && S.opt.hear)) e = HARD[it.type][1];
+  if (e === 'hear' && !S.opt.hear) e = HARD[it.type][1];
   if (e === 'type' && it.type === 'word' && it.kana.length > 6) e = 'pick';
   return e;
 }
@@ -356,8 +376,8 @@ function startReview() {
   const ids = due().slice(0, +S.opt.size); if (!ids.length) return;
   begin({ mode: 'review', q: shuffle(ids).map(i => ({ k: 'quiz', id: i, ex: hardEx(ITEMS[i], lvl(i)), g: true })), i: 0, right: 0, asked: 0, miss: [] });
 }
-function begin(s) { sess = s; if ($('dlg').open) $('dlg').close(); $('main').hidden = true; $('sess').hidden = false; step(); }
-function quit() { hush(); sess = cur = null; synth?.cancel(); $('sess').hidden = true; $('main').hidden = false; route(); scrollTo(0, 0); }
+function begin(s) { sess = s; sess.shown = 0; warm(s.q.filter(q => q.id).map(q => (q.ex === 'speak' ? spoken(ITEMS[q.id]) : ITEMS[q.id]).say)); if ($('dlg').open) $('dlg').close(); $('main').hidden = true; $('sess').hidden = false; step(); }
+function quit() { hush(); sess = cur = null; quiet(); $('sess').hidden = true; $('main').hidden = false; route(); scrollTo(0, 0); }
 
 const sound = it => it.type === 'kana' ? canon(it.en) : it.type === 'sent' ? it.jp : canon(it.kana);
 function options(it, key) {
@@ -373,8 +393,10 @@ function options(it, key) {
 }
 function shell(body, foot = '') {
   const p = Math.round(sess.i / sess.q.length * 100);
-  $('sess').innerHTML = `<div class="wrap bar" style="width:100%"><button class="icon" data-act="quit" aria-label="Leave. Your progress is saved."><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="track" role="progressbar" aria-label="Session progress" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div></div>
+  $('sess').innerHTML = `<div class="wrap bar" style="width:100%"><button class="icon" data-act="quit" aria-label="Leave. Your progress is saved."><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="track" role="progressbar" aria-label="Session progress" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${sess.shown}%"></i></div></div>
 <div class="wrap card">${body}</div><div id="foot">${foot}</div>`;
+  // The train on the progress line rolls on from where it was.
+  void $('sess').offsetWidth; $('sess').querySelector('.track i').style.width = p + '%'; sess.shown = p;
 }
 const goOn = (t = 'Continue') => `<div class="res"><div class="wrap"><span></span><button class="btn main" id="go" data-act="next">${t}</button></div></div>`;
 const size = it => it.type === 'sent' ? 'sm' : it.jp.length > 2 ? 'mid' : it.type === 'word' ? 'mid' : '';
@@ -429,9 +451,9 @@ function quiz(q, it) {
   // Playing the word first would give the answer away for kana and kanji readings.
   if (ex === 'hear' || (S.opt.auto && ex === 'mean' && (it.type === 'word' || it.type === 'sent'))) speak(it.say);
 }
-function tiles() {
+function tiles(added) {
   const f = i => J(ruby(...cur.tiles[i].t));
-  $('slots').innerHTML = cur.put.map((i, n) => `<button class="tile ${n < cur.fix ? 'fix' : ''}" data-act="unput" data-i="${n}" ${n < cur.fix || cur.done ? 'disabled' : ''}>${f(i)}</button>`).join('');
+  $('slots').innerHTML = cur.put.map((i, n) => `<button class="tile ${n < cur.fix ? 'fix' : ''} ${added && n === cur.put.length - 1 ? 'pop' : ''}" data-act="unput" data-i="${n}" ${n < cur.fix || cur.done ? 'disabled' : ''}>${f(i)}</button>`).join('');
   $('tiles').innerHTML = cur.tiles.map((_, i) => `<button class="tile" data-act="put" data-i="${i}" ${cur.put.includes(i) || cur.done ? 'disabled' : ''}>${f(i)}</button>`).join('');
   $('chk').disabled = !cur.put.length || cur.done;
 }
@@ -439,7 +461,7 @@ function answer(ok, typed) {
   cur.done = true; cur.ok = ok; const it = cur.it;
   const full = it.type === 'kana' ? `${bare(it)} is “${it.en}”` : `${show(it)} <span class="${it.type === 'kanji' ? '' : 'ro '}soft">${it.type === 'kanji' ? J(it.kana) + ' ' : ''}<span class="ro">${esc(readOf(it))}</span></span> ${esc(it.en)}`;
   // Japanese marking: a circle is right, a cross is wrong.
-  const mark = ok ? '<svg viewBox="0 0 48 48" stroke="var(--good)" aria-hidden="true"><circle cx="24" cy="24" r="18"/></svg>' : '<svg viewBox="0 0 48 48" stroke="var(--bad)" aria-hidden="true"><path d="M9 9l30 30M39 9 9 39"/></svg>';
+  const mark = ok ? '<svg viewBox="0 0 48 48" stroke="var(--good)" aria-hidden="true"><circle cx="24" cy="24" r="18" pathLength="1"/></svg>' : '<svg viewBox="0 0 48 48" stroke="var(--bad)" aria-hidden="true"><path pathLength="1" d="M9 9l30 30"/><path class="late" pathLength="1" d="M39 9 9 39"/></svg>';
   $('foot').innerHTML = `<div class="res ${ok ? 'good' : 'bad'}" role="status"><div class="wrap"><div class="msg">${mark}<div><strong>${ok ? 'Correct' : 'Not quite'}</strong><div style="font-size:18px">${full}</div>${!ok && it.tip ? `<p class="soft">${esc(it.tip)}</p>` : ''}</div></div>${say(it)}${!ok && typed ? '<button class="btn" data-act="typo">It was a typo</button>' : ''}<button class="btn main" id="go" data-act="next">Continue</button></div></div>`;
   if (S.opt.auto) speak(it.say);
   $('go').focus({ preventScroll: true }); $('foot').scrollIntoView({ block: 'nearest' });
@@ -459,11 +481,13 @@ function next() {
   }
   sess.i++; step(); keep();
 }
+// Japanese stations keep an ink stamp for visitors, so arriving earns one.
+const stamp = s => `<svg class="stamp" viewBox="0 0 120 120" role="img" aria-label="Station stamp"><circle cx="60" cy="60" r="55" stroke-width="4"/><circle cx="60" cy="60" r="48" stroke-width="1.5"/><path d="M16 45h88M16 77h88" stroke-width="1.5"/><text x="60" y="36" font-size="15">${LINE[s.line].letter}${s.n}</text><text x="60" y="${s.jp.length > 5 ? 66 : 68}" font-size="${Math.min(22, 80 / s.jp.length)}" lang="ja">${esc(s.jp)}</text><text x="60" y="94" font-size="11">${today().replaceAll('-', '.')}</text></svg>`;
 function finish() {
   const talk = sess.mode === 'speak';
   const s = ST[sess.st], pc = sess.asked ? Math.round(sess.right / sess.asked * 100) : 100, left = due().length, nx = s && (lineSt(s.line)[s.n] || null);
   if (!s) setLine(S.opt.line);
-  $('sess').innerHTML = `<div class="wrap card"><div class="end">${s ? `<h2>You’ve arrived</h2><div class="sign">${signHTML(s, esc(s.en))}</div>` : `<h2>${talk ? 'Speaking practice' : 'Review'} finished</h2>`}
+  $('sess').innerHTML = `<div class="wrap card"><div class="end">${s ? `<h2>You’ve arrived</h2><div class="signbox"><div class="sign">${signHTML(s, esc(s.en))}</div>${stamp(s)}</div>` : `<h2>${talk ? 'Speaking practice' : 'Review'} finished</h2>`}
 <p style="font-size:20px">${talk && !sess.asked ? 'Nothing was checked this time.' : `<strong>${sess.right} of ${sess.asked}</strong> ${talk ? 'clear' : 'right'} first time (${pc}%).`}${talk ? '' : s ? ' These will come back for review in about 8 hours.' : left ? ` ${left} more are due.` : ' Nothing else is due right now.'}</p>
 ${sess.miss.length ? `<div style="width:100%"><h3 style="text-align:left;margin-bottom:8px">Worth another look</h3><ul class="missed">${sess.miss.map(i => talk ? spoken(ITEMS[i]) : ITEMS[i]).map(it => `<li>${say(it)}<b style="font-size:21px">${show(it)}</b><span>${esc(it.en)}</span></li>`).join('')}</ul></div>` : ''}
 <div class="acts">${s ? (nx ? `<button class="btn main" id="go" data-act="lesson" data-st="${nx.id}">Next station: ${J(esc(nx.jp))}</button>` : '') : talk ? `<button class="btn main" id="go" data-act="talk" data-st="${sess.from}">Practise more</button>` : left ? '<button class="btn main" id="go" data-act="review">Keep reviewing</button>' : ''}<button class="btn" data-act="quit">Back to the map</button></div></div></div>`;
@@ -516,7 +540,7 @@ function hush() {
 }
 async function listen() {
   if (ear?.live) { if (ear.rec) try { ear.rec.stop(); } catch {} return; }
-  hush(); synth?.cancel();
+  hush(); quiet();
   const me = ear = { live: true, alts: [], err: '' }, card = cur;
   card.done = false; $('foot').innerHTML = ''; $('mine').hidden = true; micUI(true, 'Get ready…');
   if (canRecord) try {
@@ -562,7 +586,7 @@ function verdict(r) {
   const line = ok ? (r.instead ? `Understood, though it first sounded like ${J(esc(r.instead))}.` : 'Every sound came through.')
     : r.grade === 'unsure' ? `It was written as ${J(esc(r.text))}, which may be a different word that sounds the same. Compare yourself with the example.`
     : `${n} of ${r.want.length} sounds came through. It heard ${J(esc(r.text))}.`;
-  const row = r.grade === 'unsure' ? '' : `<div class="beats" role="img" aria-label="${ok ? 'All sounds heard' : 'Not heard: ' + (r.want.filter((_, i) => !r.hit[i]).map(b => b.k).join('、') || 'none')}">${r.want.map((b, i) => `<span lang="ja" class="${r.hit[i] ? 'ok' : 'no'}">${esc(b.k)}</span>`).join('')}</div>`;
+  const row = r.grade === 'unsure' ? '' : `<div class="beats" role="img" aria-label="${ok ? 'All sounds heard' : 'Not heard: ' + (r.want.filter((_, i) => !r.hit[i]).map(b => b.k).join('、') || 'none')}">${r.want.map((b, i) => `<span lang="ja" style="--i:${i}" class="${r.hit[i] ? 'ok' : 'no'}">${esc(b.k)}</span>`).join('')}</div>`;
   $('foot').innerHTML = `<div class="res ${ok ? 'good' : r.grade === 'bad' ? 'bad' : ''}" role="status"><div class="wrap"><div class="msg"><div><strong>${head}</strong>${row}<div>${line}</div>${r.tip ? `<p class="soft">${esc(r.tip)}</p>` : ''}</div></div>${ok ? '' : '<button class="btn" id="retry" data-act="listen">Try again</button>'}<button class="btn main" id="go" data-act="next">Continue</button></div></div>`;
   (ok ? $('go') : $('retry')).focus({ preventScroll: true }); $('foot').scrollIntoView({ block: 'nearest' });
 }
@@ -576,12 +600,11 @@ function speakDone() {
 }
 
 /* ---------- Events ---------- */
-
 const ACT = {
-  line: d => { S.opt.line = d.l; S.optT = Date.now(); save(); setLine(d.l); drawLearn(); document.querySelector(`[data-l="${d.l}"]`).focus({ preventScroll: true }); },
+  line: d => { S.opt.line = d.l; S.optT = Date.now(); save(); setLine(d.l); drawLearn(); arrive(); document.querySelector(`[data-l="${d.l}"]`).focus({ preventScroll: true }); },
   open: d => openSt(d.st), close: () => $('dlg').close(), lesson: d => startLesson(d.st), review: startReview, quit, next, listen, talk: d => startSpeaking(d.st),
   skip: () => { cur.done = true; next(); },
-  mine: () => { if (!ear?.url) return; synth?.cancel(); ear.audio?.pause(); (ear.audio = new Audio(ear.url)).play().catch(() => {}); },
+  mine: () => { if (!ear?.url) return; quiet(); ear.audio?.pause(); (ear.audio = new Audio(ear.url)).play().catch(() => {}); },
   known: d => { ST[d.st].items.filter(i => !lvl(i)).forEach(i => { setCard(i, 4); S.cards[i][1] -= Math.random() * 96 * HOUR; }); save(); $('dlg').close(); drawLearn(); },
   forget: d => { ST[d.st].items.filter(lvl).forEach(i => setCard(i, 0)); save(); $('dlg').close(); drawLearn(); },
   reset: () => { $('reset').innerHTML = 'Erase everything you’ve learned? <button class="btn" data-act="wipe">Erase</button> <button class="btn" data-act="unwipe">Keep it</button>'; },
@@ -594,7 +617,7 @@ const ACT = {
     document.querySelectorAll('.ch button').forEach((b, i) => { b.disabled = true; if (cur.opts[i] === cur.it) b.classList.add('ok'); else if (i === +d.i) b.classList.add('no'); });
     answer(ok);
   },
-  put: d => { cur.put.push(+d.i); tiles(); $('chk').focus({ preventScroll: true }); }, unput: d => { cur.put.splice(+d.i, 1); tiles(); },
+  put: d => { cur.put.push(+d.i); tiles(true); $('chk').focus({ preventScroll: true }); }, unput: d => { cur.put.splice(+d.i, 1); tiles(); },
   check: () => { const ok = cur.put.map(i => cur.tiles[i].t[0]).join('') === cur.it.toks.map(t => t[0]).join(''); cur.done = true; tiles(); answer(ok); },
   typo: () => { cur.ok = true; next(); },
 };
@@ -611,11 +634,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'r') document.querySelector('#sess [data-say]')?.click();
   else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('go')?.click();
 });
-for (const [id, k] of [['o-furi', 'furi'], ['o-ro', 'ro'], ['o-auto', 'auto'], ['o-hear', 'hear'], ['o-rate', 'rate'], ['o-size', 'size']])
+for (const [id, k] of [['o-furi', 'furi'], ['o-ro', 'ro'], ['o-auto', 'auto'], ['o-hear', 'hear'], ['o-move', 'move'], ['o-rate', 'rate'], ['o-size', 'size']])
   $(id).addEventListener('change', e => { S.opt[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; S.optT = Date.now(); save(); draw(); if (k === 'rate') speak('こんにちは'); });
 $('find').addEventListener('input', () => { drawWords(); keep(); });
 
-function draw() { document.body.classList.toggle('nofuri', !S.opt.furi); document.body.classList.toggle('noro', !S.opt.ro); route(); }
+function draw() { document.body.classList.toggle('nofuri', !S.opt.furi); document.body.classList.toggle('noro', !S.opt.ro); document.body.classList.toggle('still', !S.opt.move); route(); }
 function route() {
   const v = ['learn', 'kana', 'words'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'learn';
   for (const id of ['learn', 'kana', 'words']) $(id).hidden = id !== v;
@@ -629,10 +652,10 @@ addEventListener('hashchange', () => { if (sess) quit(); else { route(); scrollT
 function keep() { window.claude?.hot?.snapshot?.(() => ({ sess, find: $('find').value })); }
 function boot(d) {
   if (d?.find) $('find').value = d.find;
-  draw(); keep();
+  draw(); arrive(); keep();
   if (d?.sess?.q?.every(q => q.k === 'note' ? ST[q.st] : ITEMS[q.id])) begin(d.sess);
 }
-if (synth) { voices(); synth.addEventListener?.('voiceschanged', () => { const had = voice; voices(); if (!had && voice && !sess && !$('words').hidden) drawWords(); }); }
+if (synth) { voices(); synth.addEventListener?.('voiceschanged', voices); }
 drawStatus();
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 connect();
@@ -640,9 +663,12 @@ connect();
 // On its own website the app can be installed and opened offline. Inside claude.ai neither is possible.
 let installer = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; });
-addEventListener('appinstalled', () => { $('install').hidden = true; });
+addEventListener('appinstalled', () => { $('install').hidden = true; saveVoice(); });
+// The installed app keeps every recording on the device, so audio works offline too.
+const saveVoice = () => navigator.serviceWorker?.ready.then(r => r.active.postMessage('voice')).catch(() => {});
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) saveVoice();
 $('install').addEventListener('click', () => { $('install').hidden = true; installer?.prompt(); });
 if (!window.claude) try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {}
 
-window.kotoba = { ITEMS, STATIONS, romaji, canon, options, beats, readings, judge, spoken, get sess() { return sess; }, get cur() { return cur; } };
+window.kotoba = { ITEMS, STATIONS, romaji, canon, options, clip, beats, readings, judge, spoken, get sess() { return sess; }, get cur() { return cur; } };
 }

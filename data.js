@@ -79,9 +79,28 @@ const WORD_STATIONS = [
   ['かいもの', 'Shopping', '円|えん|yen;お金|おかね|money;いくら|いくら|how much;服|ふく|clothes;靴|くつ|shoes;本|ほん|book;電話|でんわ|telephone;傘|かさ|umbrella;財布|さいふ|wallet;カード|カード|card'],
   ['しつもん', 'Asking and pointing', '何|なに|what;誰|だれ|who;どこ|どこ|where;いつ|いつ|when;どうして|どうして|why;どれ|どれ|which one;これ|これ|this one;それ|それ|that one, near you;あれ|あれ|that one, over there;ここ|ここ|here'],
   ['しぜん', 'Weather and nature', '天気|てんき|weather;雨|あめ|rain;雪|ゆき|snow;山|やま|mountain;海|うみ|sea;川|かわ|river;空|そら|sky;花|はな|flower;犬|いぬ|dog;猫|ねこ|cat'],
+  ['かぞく', 'Family', '家族|かぞく|family;両親|りょうしん|parents;兄|あに|older brother;姉|あね|older sister;弟|おとうと|younger brother;妹|いもうと|younger sister;おじいさん|おじいさん|grandfather;夫|おっと|husband;妻|つま|wife;赤ちゃん|あかちゃん|baby'],
+  ['いろ', 'Colours', '色|いろ|colour;赤い|あかい|red;青い|あおい|blue;白い|しろい|white;黒い|くろい|black;黄色い|きいろい|yellow;緑|みどり|green;茶色|ちゃいろ|brown;灰色|はいいろ|grey;ピンク|ピンク|pink'],
+  ['からだ', 'Body and health', '頭|あたま|head;顔|かお|face;耳|みみ|ear;鼻|はな|nose;お腹|おなか|stomach;薬|くすり|medicine;熱|ねつ|fever;風邪|かぜ|a cold;痛い|いたい|painful, sore;元気|げんき|healthy, well'],
+  ['うち', 'Around the house', '部屋|へや|room;ドア|ドア|door;窓|まど|window;机|つくえ|desk;椅子|いす|chair;ベッド|ベッド|bed;台所|だいどころ|kitchen;お風呂|おふろ|bath;冷蔵庫|れいぞうこ|fridge;鍵|かぎ|key'],
+  ['せいかつ', 'Daily routine', '起きます|おきます|to get up;寝ます|ねます|to sleep;働きます|はたらきます|to work;勉強します|べんきょうします|to study;休みます|やすみます|to rest;洗います|あらいます|to wash;作ります|つくります|to make;掃除します|そうじします|to clean;出かけます|でかけます|to go out;帰ります|かえります|to go home'],
+  ['うごき', 'More verbs', '待ちます|まちます|to wait;会います|あいます|to meet;使います|つかいます|to use;乗ります|のります|to ride, get on;歩きます|あるきます|to walk;開けます|あけます|to open;閉めます|しめます|to close;教えます|おしえます|to teach, tell;忘れます|わすれます|to forget;分かります|わかります|to understand'],
+  ['きせつ', 'Seasons and dates', '春|はる|spring;夏|なつ|summer;秋|あき|autumn;冬|ふゆ|winter;先週|せんしゅう|last week;来週|らいしゅう|next week;去年|きょねん|last year;来年|らいねん|next year;午前|ごぜん|a.m.;午後|ごご|p.m., afternoon'],
+  ['あじ', 'Meals and flavours', '朝ご飯|あさごはん|breakfast;昼ご飯|ひるごはん|lunch;晩ご飯|ばんごはん|dinner;鶏肉|とりにく|chicken;うどん|うどん|udon noodles;天ぷら|てんぷら|tempura;塩|しお|salt;砂糖|さとう|sugar;甘い|あまい|sweet;辛い|からい|spicy'],
+  ['みち', 'Finding your way', '道|みち|road, way;橋|はし|bridge;信号|しんごう|traffic light;交番|こうばん|police box;地下鉄|ちかてつ|subway;新幹線|しんかんせん|bullet train;バス停|バスてい|bus stop;近い|ちかい|near;遠い|とおい|far;まっすぐ|まっすぐ|straight ahead'],
+  ['たび', 'On holiday', '旅行|りょこう|trip, travel;予約|よやく|reservation;荷物|にもつ|luggage;パスポート|パスポート|passport;旅館|りょかん|traditional inn;温泉|おんせん|hot spring;神社|じんじゃ|shrine;お寺|おてら|temple;お城|おしろ|castle;お土産|おみやげ|souvenir'],
+  ['しごと', 'Work and study', '仕事|しごと|work, job;会社|かいしゃ|company;会議|かいぎ|meeting;教室|きょうしつ|classroom;宿題|しゅくだい|homework;試験|しけん|exam;質問|しつもん|question;紙|かみ|paper;鉛筆|えんぴつ|pencil;英語|えいご|English language'],
+  ['メディア', 'Screens and media', 'パソコン|パソコン|computer;スマホ|スマホ|smartphone;インターネット|インターネット|internet;ニュース|ニュース|news;新聞|しんぶん|newspaper;写真|しゃしん|photo;映画|えいが|film;音楽|おんがく|music;電気|でんき|electricity, light;時計|とけい|clock, watch'],
+  ['しゅみ', 'Hobbies', '趣味|しゅみ|hobby;料理|りょうり|cooking;散歩|さんぽ|a walk;野球|やきゅう|baseball;サッカー|サッカー|football, soccer;歌|うた|song;漫画|まんが|manga;アニメ|アニメ|anime;泳ぎます|およぎます|to swim;走ります|はしります|to run'],
+  ['きもち', 'Feelings', '嬉しい|うれしい|happy, glad;悲しい|かなしい|sad;怖い|こわい|scary, afraid;眠い|ねむい|sleepy;忙しい|いそがしい|busy;面白い|おもしろい|interesting, funny;疲れました|つかれました|I’m tired;好き|すき|liked, favourite;嫌い|きらい|disliked, hated;大丈夫|だいじょうぶ|all right, OK'],
+  ['ようす', 'More describing', '長い|ながい|long;短い|みじかい|short (length);重い|おもい|heavy;軽い|かるい|light (weight);速い|はやい|fast;遅い|おそい|slow, late;熱い|あつい|hot (to touch);冷たい|つめたい|cold (to touch);難しい|むずかしい|difficult;きれい|きれい|beautiful, clean'],
+  ['まち', 'Around town', '町|まち|town;郵便局|ゆうびんきょく|post office;図書館|としょかん|library;美術館|びじゅつかん|art museum;動物園|どうぶつえん|zoo;本屋|ほんや|bookshop;スーパー|スーパー|supermarket;薬局|やっきょく|pharmacy;喫茶店|きっさてん|café;警察|けいさつ|police'],
+  ['いきもの', 'Animals and the wild', '動物|どうぶつ|animal;鳥|とり|bird;馬|うま|horse;牛|うし|cow;豚|ぶた|pig;虫|むし|insect;森|もり|forest;島|しま|island;星|ほし|star;風|かぜ|wind'],
+  ['ふく', 'Clothes', '帽子|ぼうし|hat;眼鏡|めがね|glasses;上着|うわぎ|jacket;ズボン|ズボン|trousers;スカート|スカート|skirt;コート|コート|coat;靴下|くつした|socks;手袋|てぶくろ|gloves;鞄|かばん|bag;着物|きもの|kimono'],
+  ['ことば', 'Handy little words', 'とても|とても|very;たくさん|たくさん|a lot, many;少し|すこし|a little;いつも|いつも|always;時々|ときどき|sometimes;もう|もう|already;まだ|まだ|still, not yet;また|また|again;一緒に|いっしょに|together;多分|たぶん|probably, maybe'],
 ];
-// Kanji with several readings: speak the kana so the voice cannot pick the wrong one.
-const SAY_KANA = '一 二 三 四 五 六 七 八 九 十 私 人 家 明日 何 空 月'.split(' ');
+// Kanji with several readings: when the device voice stands in for a missing recording, give it the kana.
+const SAY_KANA = '一 二 三 四 五 六 七 八 九 十 私 人 家 明日 何 空 月 風 紙 町 道'.split(' ');
 
 // "kanji|reading|meaning|example|example kana|example meaning;…"
 const KANJI_STATIONS = [
@@ -164,14 +183,16 @@ const SENTENCE_STATIONS = [
 const HEARD = `
 いち:1 位置 市|に:2 二|さん:3 産|よん:4|し:4 四|よ:4 四|ご:5|ろく:6 録|なな:7|しち:7 七|はち:8 鉢 蜂|きゅう:9 急 球 級|く:9 九|じゅう:10 銃 重|ひゃく:100|せん:1000 線
 まん:万|いちまん:10000 1万|さんびゃく:300 三百|さんぜん:3000 三千|はっぴゃく:800 八百|ひとつ:1つ 一つ|ふたつ:2つ 二つ|みっつ:3つ 三つ|ひとり:1人 一人|ふたり:2人 二人|にん:人|じん:人
-がつ:月|げつ:月|にち:日|じ:時 字|いちど:1度 一度|くじ:籤|ごえん:ご縁|えん:園 縁 塩
+がつ:月|げつ:月|にち:日|じ:時 字|いちど:1度 一度|くじ:籤|ごえん:ご縁|えん:園 縁
 おねがいします:お願いします|おはようございます:お早うございます|ありがとうございます:有難うございます 有り難うございます|すみません:済みません 住みません|おやすみなさい:お休みなさい|こんにちは:今日は|こんばんは:今晩は|はい:杯 灰 肺
 わたし:渡し 私|ともだち:友だち|せんせい:宣誓|こども:子ども|おかあさん:母さん お母さん|ごはん:御飯|さかな:肴|たまご:玉子|りんご:林檎|すし:鮨|コーヒー:珈琲|はし:橋 端|おいしい:美味しい|おいしかった:美味しかった
 えき:液 益|みせ:見せ|こうえん:講演 公演 後援|びよういん:美容院|いま:居間|きょう:京 強|あす:明日|きのう:機能|あさ:麻|よる:寄る|しゅうまつ:終末
 いきます:生きます|きます:着ます|みます:観ます 診ます|ききます:聴きます 効きます|かきます:描きます|はなします:離します 放します|かいます:飼います|のみます:呑みます|みました:観ました|かいました:飼いました|はなしました:離しました|はなして:離して 放して
 たかい:他界|やすい:易い|あつい:熱い 厚い|いい:良い 言い 好い|よい:良い|いくら:幾ら|ふく:福 拭く 吹く 副|かさ:笠|なん:何|なに:何|どこ:何処|なんじ:何時|ここ:個々|てんき:転機|あめ:飴|ゆき:行き|かわ:皮 革 河|はな:鼻 華
 きって:切って|きて:来て 着て|いっぱい:一杯|おばさん:叔母さん 伯母さん|おばあさん:お婆さん お祖母さん|いりぐち:入り口|でぐち:出口|うわき:浮気|テレビ:TV|クラス:暮らす
-ください:下さい|わかります:分かります 判ります|ちょっと:一寸|います:居ます|あります:有ります|ありません:有りません|とって:取って 撮って|にっぽん:日本|いきたい:生きたい`;
+ください:下さい|わかります:分かります 判ります|ちょっと:一寸|います:居ます|あります:有ります|ありません:有りません|とって:取って 撮って|にっぽん:日本|いきたい:生きたい
+かぜ:風 風邪|はる:張る 貼る|あき:空き 飽き|とり:取り 採り|ほし:干し 欲し|みち:未知|かみ:髪 神|しお:潮|いろ:居ろ|かぎ:カギ|いす:イス|うし:丑|まち:街 待ち|いたい:遺体 居たい|おもい:思い 想い|はやい:早い|きれい:綺麗 奇麗|すき:隙|きらい:機雷|また:又 股|まだ:未だ|こうばん:降板|おしろ:お白|でんき:伝記 電器 電機|しけん:私見|かいぎ:懐疑|おなか:お中 御中|ぶた:豚|くろい:黒い
+おきます:置きます|あいます:合います 遭います|あけます:空けます 明けます|しめます:締めます 占めます|つくります:創ります 造ります|かえります:返ります|のります:載ります|つかれました:憑かれました|よやく:予約|まんが:マンガ|さとう:佐藤 左党|あさごはん:朝ごはん 朝御飯|ひるごはん:昼ごはん 昼御飯|ばんごはん:晩ごはん 晩御飯|てんぷら:天麩羅|おじいさん:お爺さん お祖父さん|いっしょに:一緒に|ときどき:時時|たぶん:多分|うわぎ:上着|おてら:お寺|でかけます:出掛けます|えいが:映画|おっと:良人`;
 
 // Characters people mix up: offered as wrong answers first.
 const LOOKALIKES = ['ぬめ', 'ねれわ', 'さちき', 'るろ', 'はほ', 'りい', 'あお', 'まも', 'シツソン', 'クタケ', 'ウワフ', 'コユヨ', 'アマ', 'ナメ', 'チテ', 'ルレ', '日目', '人入', '大小', '土上', '木本', '左右', '千十', '子学', '六大'];

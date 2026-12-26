@@ -164,7 +164,42 @@ form{display:flex;gap:10px;width:min(440px,100%)}form input{flex:1;font-size:20p
 .w .st{margin-left:auto;display:flex;gap:2px;flex:none}.st i{width:7px;height:16px;background:var(--rule)}.st i.on{background:var(--c)}
 @media(max-width:820px){.lines{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}}
 @media(max-width:520px){.sign .top{padding-top:66px}.lines{grid-template-columns:repeat(2,minmax(0,1fr))}.lines button{padding:10px 8px;gap:8px}.floor .btn{flex:1 1 100%}.acts{width:100%}.band{font-size:14px}.now b{font-size:44px}.wall .posts{height:22px}nav a{padding-inline:9px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.talk .mic.on{animation:none;outline:6px solid var(--lt);outline-offset:6px}}
+
+/* Movement: short, and all of it stops with the Animations option or the device's reduced-motion setting */
+.arrive .train{animation:arrive 1.7s cubic-bezier(.1,.75,.2,1) backwards}
+@keyframes arrive{from{transform:translateX(100%)}}
+.arrive .sign>*{animation:flap .5s .1s ease-out backwards;transform-origin:top}
+@keyframes flap{from{transform:perspective(700px) rotateX(-80deg);opacity:0}}
+.enter li{animation:rise .35s calc(var(--i)*22ms) ease-out backwards}
+.enter li::before{transform-origin:top;animation:grow .3s calc(var(--i)*22ms) linear backwards}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes grow{from{transform:scaleY(0)}}
+.btn,.tile,.ch button,.kgrid button,.icon,.lines button{transition:transform .12s,border-color .15s,filter .15s}
+.btn:active,.tile:active,.ch button:active:not(:disabled),.kgrid button:active,.icon:active,.lines button:active{transform:scale(.95)}
+dialog[open]{animation:rise .25s ease-out}dialog[open]::backdrop{animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+#sess{overflow-x:clip}
+.card{animation:pull .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes pull{from{opacity:0;transform:translateX(48px)}}
+.res{animation:up .25s cubic-bezier(.2,.8,.3,1)}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+.res .msg>svg>*{stroke-dasharray:1;animation:draw .4s .08s ease-out backwards}.res .msg>svg .late{animation:draw .2s .3s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}
+.ch .ok,.tile.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.9)}55%{transform:scale(1.05)}}
+.ch .no{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.beats span{animation:beat .3s calc(var(--i)*70ms + .1s) ease-out backwards}
+@keyframes beat{from{opacity:0;transform:translateY(10px) scale(.8)}}
+[data-say].on{animation:pulse .9s infinite}
+#know b{animation:pop .3s ease-out}
+.signbox{position:relative;width:100%;padding:6px}
+.stamp{position:absolute;z-index:2;right:max(2%,8px);bottom:-22px;width:clamp(92px,17vw,132px);transform:rotate(-13deg);fill:none;stroke:#c8281e;background:#fffd;border-radius:50%;animation:stamp .4s .65s cubic-bezier(.5,0,.9,.6) backwards}
+.stamp text{fill:#c8281e;stroke:none;text-anchor:middle;font-weight:900;font-family:var(--f)}
+@keyframes stamp{from{transform:rotate(8deg) scale(2.4);opacity:0}}
+.still *,.still *::before,.still ::backdrop{animation:none!important;transition:none!important}
+.still .mic.on,.still [data-say].on{outline:6px solid var(--lt);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){*,*::before,::backdrop{animation:none!important;transition:none!important}.mic.on,[data-say].on{outline:6px solid var(--lt);outline-offset:4px}}
 </style>
 </head>
 <body>
@@ -173,7 +208,7 @@ form{display:flex;gap:10px;width:min(440px,100%)}form input{flex:1;font-size:20p
 <nav aria-label="Pages"><a href="#learn">Learn</a><a href="#kana">Kana chart</a><a href="#words">Word list</a></nav></div></header>
 
 <main id="learn">
-<section class="wall" aria-label="Next lesson">
+<section class="wall" id="wall" aria-label="Next lesson">
 <div class="posts"><i></i><i></i></div>
 <div class="sign" id="sign"></div>
 <svg class="train" viewBox="0 0 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -197,7 +232,8 @@ form{display:flex;gap:10px;width:min(440px,100%)}form input{flex:1;font-size:20p
 <label>Show romaji<input type="checkbox" id="o-ro"></label>
 <label>Play audio automatically<input type="checkbox" id="o-auto"></label>
 <label>Listening questions<input type="checkbox" id="o-hear"></label>
-<label>Speaking speed<select id="o-rate"><option value="0.6">Slow</option><option value="0.85">Clear</option><option value="1">Natural</option></select></label>
+<label>Animations<input type="checkbox" id="o-move"></label>
+<label>Voice speed<select id="o-rate"><option value="0.6">Slow</option><option value="0.85">Clear</option><option value="1">Natural</option></select></label>
 <label>Reviews per session<select id="o-size"><option>10</option><option>20</option><option>40</option></select></label>
 </div>
 <div class="foot"><p class="soft" id="status" style="flex:1 1 320px"></p><button class="btn main" id="install" hidden>Install as an app</button><span id="reset"></span></div>
