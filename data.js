@@ -1,0 +1,163 @@
+// Course content. Item ids are built from the Japanese text and saved with people's progress:
+// add new entries freely, but changing the Japanese of an existing one resets progress on it.
+
+const LINES = [
+  { id: 'h', letter: 'H', name: 'Hiragana', color: '#c8281e', about: 'The first alphabet. Start here.' },
+  { id: 'k', letter: 'K', name: 'Katakana', color: '#0a62a9', about: 'The second alphabet, for borrowed words.' },
+  { id: 'w', letter: 'W', name: 'Words', color: '#8a3a8f', about: 'Everyday vocabulary by topic.' },
+  { id: 'j', letter: 'J', name: 'Kanji', color: '#0b6b6b', about: 'The characters you will see most.' },
+  { id: 's', letter: 'S', name: 'Sentences', color: '#a84a00', about: 'Grammar, one pattern at a time.' },
+];
+
+// Kana rows: [kana, romaji] pairs, hiragana. Katakana is derived from these.
+const ROWS = {
+  a: 'あa いi うu えe おo', k: 'かka きki くku けke こko', s: 'さsa しshi すsu せse そso',
+  t: 'たta ちchi つtsu てte とto', n: 'なna にni ぬnu ねne のno', h: 'はha ひhi ふfu へhe ほho',
+  m: 'まma みmi むmu めme もmo', y: 'やya ゆyu よyo', r: 'らra りri るru れre ろro', w: 'わwa をwo んn',
+  g: 'がga ぎgi ぐgu げge ごgo', z: 'ざza じji ずzu ぜze ぞzo', d: 'だda ぢji づzu でde どdo',
+  b: 'ばba びbi ぶbu べbe ぼbo', p: 'ぱpa ぴpi ぷpu ぺpe ぽpo',
+  ky: 'きゃkya きゅkyu きょkyo', sh: 'しゃsha しゅshu しょsho', ch: 'ちゃcha ちゅchu ちょcho', ny: 'にゃnya にゅnyu にょnyo',
+  hy: 'ひゃhya ひゅhyu ひょhyo', my: 'みゃmya みゅmyu みょmyo', ry: 'りゃrya りゅryu りょryo',
+  gy: 'ぎゃgya ぎゅgyu ぎょgyo', j: 'じゃja じゅju じょjo', by: 'びゃbya びゅbyu びょbyo', py: 'ぴゃpya ぴゅpyu ぴょpyo',
+};
+
+const KANA_STATIONS = [
+  ['あいうえお', 'The five vowels', 'a', 'Every Japanese sound ends in one of these vowels, apart from ん. Say them short and clean: ah, ee, oo, eh, oh.'],
+  ['かきくけこ', 'The K row', 'k', 'The same five vowels with a k in front. Every row works this way.'],
+  ['さしすせそ', 'The S row', 's', 'One surprise: there is no “si” sound, so this one is “shi”.'],
+  ['たちつてと', 'The T row', 't', 'Two surprises: “chi” and “tsu”.'],
+  ['なにぬねの', 'The N row', 'n', ''],
+  ['はひふへほ', 'The H row', 'h', '“fu” is softer than an English f: blow gently with both lips. As a grammar particle は is said “wa” and へ is said “e”.'],
+  ['まみむめも', 'The M row', 'm', ''],
+  ['らりるれろ', 'The R row', 'r', 'The Japanese r is one light tap of the tongue, between an English r, l and d.'],
+  ['やゆよ・わをん', 'Y, W and N', 'y w', 'を is said “o” and is only used as a grammar particle. ん is the only consonant that stands alone.'],
+  ['が・ざ', 'Two dots: G and Z', 'g z', 'Two small dots make the sound voiced: k becomes g, and s becomes z.'],
+  ['だ・ば・ぱ', 'D, B and P', 'd b p', 'Two dots turn t into d and h into b. A small circle turns h into p. ぢ and づ are rare and sound the same as じ and ず.'],
+  ['きゃ・しゃ', 'Small ゃゅょ, part 1', 'ky sh ch ny', 'A small ゃ, ゅ or ょ blends into the sound before it. きや is two beats, “ki-ya”. きゃ is one beat, “kya”.'],
+  ['ひゃ・みゃ', 'Small ゃゅょ, part 2', 'hy my ry', ''],
+  ['ぎゃ・じゃ', 'Small ゃゅょ, part 3', 'gy j by py', ''],
+];
+
+const HINTS = {
+  あ: 'An apple cut open, with the stem on top.', い: 'Two eels swimming side by side.', う: 'Someone bent double: “ooh, my back!”',
+  え: 'An exerciser mid-stretch: “eh, one more.”', お: 'A golf green with the ball flying off to the right: “Oh!”',
+  か: 'A karate kick snapping a stick: “kah!”', き: 'A key with two teeth.', く: 'The open beak of a cuckoo.', け: 'A keg, with its tap on the right.', こ: 'Two koi, one above the other.',
+  さ: 'Like き with one bar fewer. A salsa dancer leaning back.', し: 'A fish hook. She is fishing.', す: 'A curly straw, sipping soup.', せ: 'A mouth with one tooth showing, all set to bite.', そ: 'A zigzag of thread: sew, sew.',
+  た: 'Looks like the letters t and a.', ち: 'Like a 5, and it faces the opposite way from さ. Five cheeky kids.', つ: 'A tsunami wave curling over.', て: 'A capital T with a bent stem.', と: 'A toe with a thorn in it.',
+  な: 'A knot being tied. “Nah, not done yet.”', に: 'A needle on the left, thread on the right.', ぬ: 'Noodles, with a loop at the end.', ね: 'A cat with a curled tail. Cat is ねこ, neko.', の: 'A “no entry” sign.',
+  は: 'A capital H whose right side ends in a loop.', ひ: 'A wide grin: hee hee.', ふ: 'Mount Fuji with a puff of cloud on each side.', へ: 'A low hill. “Hey!” from the top.', ほ: 'は with one more bar on top. Ho ho!',
+  ま: 'A mast with two sails and a loop of rope.', み: 'Looks like 21. “Me, at 21.”', む: 'A cow with its tail in the air: moo.', め: 'An eye, and め means eye. Like ぬ without the last loop.', も: 'A hook with two worms, to catch more fish.',
+  や: 'A yak with one horn.', ゆ: 'A unique round fish, seen from the side.', よ: 'A yo-yo hanging from a finger.',
+  ら: 'A rabbit sitting up.', り: 'Two reeds by a river.', る: 'A route that ends in a loop.', れ: 'A runner with one leg kicked out, ready to race.', ろ: 'The same road as る, but with no loop.',
+  わ: 'Like ね without the loop at the end.', を: 'Someone stepping into cold water: “whoa!”', ん: 'Looks like a handwritten n.',
+  シ: 'The short strokes stack up on the left and the long one sweeps up. Compare ツ.', ツ: 'The short strokes hang in a row from the top and the long one sweeps down. Compare シ.',
+  ソ: 'One short stroke at the top, and the long one sweeps down. Compare ン.', ン: 'One short stroke at the left, and the long one sweeps up. Compare ソ.',
+  ヲ: 'Very rare today. You only need to recognise it.',
+};
+
+// One example word per basic katakana.
+const KATA_WORDS = 'アイス|ice cream イギリス|the UK ウイルス|virus エアコン|air conditioner オレンジ|orange カメラ|camera キーボード|keyboard クラス|class ケーキ|cake コーヒー|coffee サラダ|salad シャツ|shirt スポーツ|sport セーター|sweater ソース|sauce タクシー|taxi チーズ|cheese ツアー|tour テレビ|TV トイレ|toilet ナイフ|knife テニス|tennis カヌー|canoe ネクタイ|necktie ノート|notebook ハンバーガー|hamburger ヒーター|heater フランス|France ヘリコプター|helicopter ホテル|hotel マスク|mask ミルク|milk ゲーム|game メール|email メモ|memo タイヤ|tyre ユーモア|humour ヨーグルト|yogurt ラジオ|radio アメリカ|America ビル|building レストラン|restaurant ロボット|robot ワイン|wine'
+  .match(/\S+\|.*?(?=\s[ァ-ヶー]+\||$)/g).map(x => x.split('|'));
+const KATA_ORDER = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワ';
+
+const READING_STATION = ['っ・ー', 'Small っ and long sounds', 'A small っ is a one-beat pause before the next consonant: きって is “ki(pause)te”. A doubled vowel is held for two beats, and it can change the meaning.',
+  'きって|postage stamp|Small っ: stop for one beat before “te”.;ざっし|magazine|Small っ: hold your breath before “shi”.;ゆっくり|slowly|Small っ: pause before “ku”.;いっぱい|full, a lot|Small っ before “pa”.;おばさん|aunt|Short “ba”. Compare おばあさん.;おばあさん|grandmother|Long “baa”, held for two beats. Compare おばさん.;おおきい|big|Both the “oo” and the “ii” are long.'];
+
+// name, English, "japanese|kana|meaning;…"
+const WORD_STATIONS = [
+  ['あいさつ', 'Greetings', 'おはようございます|おはようございます|good morning;こんにちは|こんにちは|hello, good afternoon;こんばんは|こんばんは|good evening;ありがとうございます|ありがとうございます|thank you;すみません|すみません|excuse me, sorry;はい|はい|yes;いいえ|いいえ|no;おねがいします|おねがいします|please;さようなら|さようなら|goodbye;おやすみなさい|おやすみなさい|good night'],
+  ['かず', 'Numbers one to ten', '一|いち|one;二|に|two;三|さん|three;四|よん|four;五|ご|five;六|ろく|six;七|なな|seven;八|はち|eight;九|きゅう|nine;十|じゅう|ten'],
+  ['ひと', 'People', '私|わたし|I, me;人|ひと|person;友達|ともだち|friend;先生|せんせい|teacher;学生|がくせい|student;お母さん|おかあさん|mother;お父さん|おとうさん|father;子供|こども|child;男の人|おとこのひと|man;女の人|おんなのひと|woman'],
+  ['たべもの', 'Food', 'ご飯|ごはん|cooked rice, meal;パン|パン|bread;肉|にく|meat;魚|さかな|fish;野菜|やさい|vegetables;果物|くだもの|fruit;卵|たまご|egg;りんご|りんご|apple;ラーメン|ラーメン|ramen;寿司|すし|sushi'],
+  ['のみもの', 'Drinks and eating out', '水|みず|water;お茶|おちゃ|green tea;コーヒー|コーヒー|coffee;牛乳|ぎゅうにゅう|milk;お酒|おさけ|alcohol, sake;メニュー|メニュー|menu;お会計|おかいけい|the bill;箸|はし|chopsticks;レストラン|レストラン|restaurant;おいしい|おいしい|delicious'],
+  ['ばしょ', 'Places in town', '駅|えき|station;家|いえ|house, home;学校|がっこう|school;店|みせ|shop;病院|びょういん|hospital;銀行|ぎんこう|bank;ホテル|ホテル|hotel;トイレ|トイレ|toilet;公園|こうえん|park;コンビニ|コンビニ|convenience store'],
+  ['りょこう', 'Getting around', '電車|でんしゃ|train;バス|バス|bus;車|くるま|car;飛行機|ひこうき|aeroplane;自転車|じてんしゃ|bicycle;切符|きっぷ|ticket;空港|くうこう|airport;地図|ちず|map;右|みぎ|right (direction);左|ひだり|left (direction)'],
+  ['じかん', 'Time', '今|いま|now;今日|きょう|today;明日|あした|tomorrow;昨日|きのう|yesterday;毎日|まいにち|every day;朝|あさ|morning;昼|ひる|midday;夜|よる|night;時間|じかん|time;週末|しゅうまつ|weekend'],
+  ['ようび', 'Days of the week', '月曜日|げつようび|Monday;火曜日|かようび|Tuesday;水曜日|すいようび|Wednesday;木曜日|もくようび|Thursday;金曜日|きんようび|Friday;土曜日|どようび|Saturday;日曜日|にちようび|Sunday'],
+  ['どうし', 'Everyday verbs', '食べます|たべます|to eat;飲みます|のみます|to drink;行きます|いきます|to go;来ます|きます|to come;見ます|みます|to see, watch;聞きます|ききます|to listen, ask;読みます|よみます|to read;書きます|かきます|to write;話します|はなします|to speak;買います|かいます|to buy'],
+  ['けいようし', 'Describing things', '大きい|おおきい|big;小さい|ちいさい|small;新しい|あたらしい|new;古い|ふるい|old (of things);高い|たかい|expensive, tall;安い|やすい|cheap;暑い|あつい|hot (weather);寒い|さむい|cold (weather);いい|いい|good;楽しい|たのしい|fun'],
+  ['かいもの', 'Shopping', '円|えん|yen;お金|おかね|money;いくら|いくら|how much;服|ふく|clothes;靴|くつ|shoes;本|ほん|book;電話|でんわ|telephone;傘|かさ|umbrella;財布|さいふ|wallet;カード|カード|card'],
+  ['しつもん', 'Asking and pointing', '何|なに|what;誰|だれ|who;どこ|どこ|where;いつ|いつ|when;どうして|どうして|why;どれ|どれ|which one;これ|これ|this one;それ|それ|that one, near you;あれ|あれ|that one, over there;ここ|ここ|here'],
+  ['しぜん', 'Weather and nature', '天気|てんき|weather;雨|あめ|rain;雪|ゆき|snow;山|やま|mountain;海|うみ|sea;川|かわ|river;空|そら|sky;花|はな|flower;犬|いぬ|dog;猫|ねこ|cat'],
+];
+// Kanji with several readings: speak the kana so the voice cannot pick the wrong one.
+const SAY_KANA = '一 二 三 四 五 六 七 八 九 十 私 人 家 明日 何 空 月'.split(' ');
+
+// "kanji|reading|meaning|example|example kana|example meaning;…"
+const KANJI_STATIONS = [
+  ['すうじ', 'Numbers one to eight', '一|いち|one|一つ|ひとつ|one thing;二|に|two|二人|ふたり|two people;三|さん|three|三つ|みっつ|three things;四|よん|four|四月|しがつ|April;五|ご|five|五円|ごえん|five yen;六|ろく|six|六月|ろくがつ|June;七|なな|seven|七月|しちがつ|July;八|はち|eight|八百|はっぴゃく|eight hundred'],
+  ['おかね', 'Big numbers, money and time', '九|きゅう|nine|九時|くじ|nine o’clock;十|じゅう|ten|十円|じゅうえん|ten yen;百|ひゃく|hundred|三百|さんびゃく|three hundred;千|せん|thousand|三千|さんぜん|three thousand;万|まん|ten thousand|一万円|いちまんえん|10,000 yen;円|えん|yen|百円|ひゃくえん|100 yen;時|じ|hour, o’clock|時間|じかん|time;半|はん|half|半分|はんぶん|half of something'],
+  ['ようび', 'Weekday characters', '日|ひ|sun, day|日曜日|にちようび|Sunday;月|つき|moon, month|月曜日|げつようび|Monday;火|ひ|fire|火曜日|かようび|Tuesday;水|みず|water|水曜日|すいようび|Wednesday;木|き|tree|木曜日|もくようび|Thursday;金|かね|money, gold|金曜日|きんようび|Friday;土|つち|soil, earth|土曜日|どようび|Saturday;今|いま|now|今月|こんげつ|this month'],
+  ['からだ', 'People and body', '人|ひと|person|日本人|にほんじん|Japanese person;男|おとこ|man, male|男の子|おとこのこ|boy;女|おんな|woman, female|女の子|おんなのこ|girl;子|こ|child|子供|こども|child;口|くち|mouth, opening|入口|いりぐち|entrance;目|め|eye|目薬|めぐすり|eye drops;手|て|hand|手紙|てがみ|letter;足|あし|foot, leg|足音|あしおと|footsteps'],
+  ['しぜん', 'Land and travel', '山|やま|mountain|火山|かざん|volcano;川|かわ|river|小川|おがわ|stream;田|た|rice field|田中|たなか|Tanaka (a surname);雨|あめ|rain|大雨|おおあめ|heavy rain;花|はな|flower|花火|はなび|fireworks;車|くるま|car|電車|でんしゃ|train;駅|えき|station|駅前|えきまえ|in front of the station;国|くに|country|外国|がいこく|foreign country'],
+  ['かんばん', 'Characters on signs', '上|うえ|above, up|上着|うわぎ|jacket;下|した|below, down|地下鉄|ちかてつ|subway;中|なか|inside, middle|中国|ちゅうごく|China;大|だい|big|大学|だいがく|university;小|しょう|small|小学校|しょうがっこう|primary school;出|しゅつ|go out|出口|でぐち|exit;入|にゅう|go in|入学|にゅうがく|starting school;本|ほん|book, origin|日本語|にほんご|Japanese language'],
+  ['ほうがく', 'Directions and study', '左|ひだり|left|左手|ひだりて|left hand;右|みぎ|right|右手|みぎて|right hand;東|ひがし|east|東京|とうきょう|Tokyo;西|にし|west|西口|にしぐち|west exit;南|みなみ|south|南口|みなみぐち|south exit;北|きた|north|北海道|ほっかいどう|Hokkaido;先|さき|ahead, before|先生|せんせい|teacher;学|がく|study|学生|がくせい|student'],
+];
+
+// Tokens are separated by spaces, "kanji|kana". A leading * gives the first tile away, where word order is flexible.
+const SENTENCE_STATIONS = [
+  ['です', 'A is B', 'AはBです means “A is B”. は (said “wa”) marks what you are talking about, and です ends the sentence politely. For “is not”, change です to じゃないです.', `
+私|わたし は 学生|がくせい です = I am a student.
+これ は 水|みず です = This is water.
+田中|たなか さん は 先生|せんせい です = Tanaka is a teacher.
+今日|きょう は 月曜日|げつようび です = Today is Monday.
+私|わたし は 学生|がくせい じゃないです = I am not a student.`],
+  ['ですか', 'Asking questions', 'Add か to the end of a sentence to make it a question. The word order stays the same, and the question word sits where the answer would go.', `
+これ は 何|なん です か = What is this?
+トイレ は どこ です か = Where is the toilet?
+駅|えき は どこ です か = Where is the station?
+これ は いくら です か = How much is this?
+学生|がくせい です か = Are you a student?`],
+  ['ください', 'Ordering and asking for things', 'Thing + を + ください means “please give me…”. を (said “o”) marks the thing you want. おねがいします is a little softer. A quantity goes after を.', `
+水|みず を ください = Water, please.
+これ を ください = This one, please.
+メニュー を おねがいします = The menu, please.
+お会計|おかいけい を おねがいします = The bill, please.
+コーヒー を 二つ|ふたつ ください = Two coffees, please.`],
+  ['をたべます', 'Doing things', 'The verb goes last. を marks the thing the action is done to. The ます form covers both “I eat” and “I will eat”. “I” is usually left out.', `
+パン を 食べます|たべます = I eat bread.
+お茶|おちゃ を 飲みます|のみます = I drink tea.
+*毎日|まいにち 本|ほん を 読みます|よみます = I read books every day.
+テレビ を 見ます|みます = I watch TV.
+何|なに を 買います|かいます か = What will you buy?`],
+  ['にいきます', 'Going places', 'に marks a destination or a clock time. で marks the place where something happens, or the means you use, such as a train.', `
+駅|えき に 行きます|いきます = I am going to the station.
+*明日|あした 学校|がっこう に 行きます|いきます = I will go to school tomorrow.
+電車|でんしゃ で 行きます|いきます = I will go by train.
+レストラン で 食べます|たべます = I will eat at a restaurant.
+七時|しちじ に 来ます|きます = I will come at seven.`],
+  ['あります', 'There is, I have', 'あります is for things and います is for people and animals. Both take が. The place comes first, with に. For “there is not”, say ありません or いません.', `
+コンビニ が あります = There is a convenience store.
+猫|ねこ が います = There is a cat.
+お金|おかね が ありません = I have no money.
+*ここ に 傘|かさ が あります = There is an umbrella here.
+*公園|こうえん に 犬|いぬ が います = There is a dog in the park.`],
+  ['ました', 'Past and negative', 'Change the ending of the verb: ます (do), ません (do not), ました (did), ませんでした (did not). と means “with” a person.', `
+*昨日|きのう 寿司|すし を 食べました|たべました = I ate sushi yesterday.
+肉|にく を 食べません|たべません = I do not eat meat.
+映画|えいが を 見ました|みました = I watched a film.
+本|ほん を 買いませんでした|かいませんでした = I did not buy the book.
+友達|ともだち と 話しました|はなしました = I talked with a friend.`],
+  ['たかいです', 'Describing things', 'An adjective ending in い can go straight before a noun, or before です. The adjective itself changes: たかい (expensive), たかくない (not expensive), たかかった (was expensive). ね asks for agreement.', `
+この 本|ほん は 高い|たかい です = This book is expensive.
+今日|きょう は 寒い|さむい です ね = It is cold today, isn’t it?
+新しい|あたらしい 車|くるま を 買いました|かいました = I bought a new car.
+ラーメン は おいしかった です = The ramen was delicious.
+この 靴|くつ は 高くない|たかくない です = These shoes are not expensive.`],
+  ['いきたい', 'Wants and likes', 'Swap ます for たいです to say you want to do something: いきます becomes いきたいです. For things you like, use が 好きです.', `
+日本|にほん に 行きたい|いきたい です = I want to go to Japan.
+水|みず を 飲みたい|のみたい です = I want to drink water.
+犬|いぬ が 好き|すき です = I like dogs.
+日本語|にほんご が 好き|すき です = I like Japanese.
+何|なに を 食べたい|たべたい です か = What do you want to eat?`],
+  ['てください', 'Asking for help', 'The て form of a verb + ください asks someone to do something. The て form + もいいですか asks “may I…?”. These will get you out of most difficult moments.', `
+ゆっくり 話して|はなして ください = Please speak slowly.
+ちょっと 待って|まって ください = Please wait a moment.
+もう 一度|いちど おねがいします = One more time, please.
+英語|えいご が 話せます|はなせます か = Can you speak English?
+日本語|にほんご が 少し|すこし わかります = I understand a little Japanese.
+写真|しゃしん を 撮って|とって も いい です か = May I take a photo?`],
+];
+
+// Characters people mix up: offered as wrong answers first.
+const LOOKALIKES = ['ぬめ', 'ねれわ', 'さちき', 'るろ', 'はほ', 'りい', 'あお', 'まも', 'シツソン', 'クタケ', 'ウワフ', 'コユヨ', 'アマ', 'ナメ', 'チテ', 'ルレ', '日目', '人入', '大小', '土上', '木本', '左右', '千十', '子学', '六大'];
